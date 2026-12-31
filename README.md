@@ -1,3 +1,7 @@
+# Golang Nagios Plugins
+
+WIP. Nothing has been tested yet.
+
 Nagios plugins written in Go.
 
 ## AI Disclosure
