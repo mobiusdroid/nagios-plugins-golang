@@ -117,8 +117,8 @@ func main() {
 	flag.Parse()
 
 	if runtime.GOOS == "windows" {
-		fmt.Println("This plugin does not support Windows")
-		os.Exit(1)
+		fmt.Println("UNKNOWN: This plugin does not support Windows")
+		os.Exit(3)
 	}
 
 	if host == "" {
@@ -151,6 +151,42 @@ func main() {
 		os.Exit(1)
 	}
 
+	warnParts := strings.Split(warnPacketLoss, ",")
+	if len(warnParts) != 2 {
+		fmt.Printf("UNKNOWN: invalid warning packet-loss threshold")
+		os.Exit(3)
+	}
+
+	criticalParts := strings.Split(criticalPacketLoss, ",")
+	if len(criticalParts) != 2 {
+		fmt.Printf("UNKNOWN: invalid critical packet-loss threshold")
+		os.Exit(3)
+	}
+
+	wpl, err := strconv.ParseFloat(warnParts[0], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning packet-loss threshold: %v\n", err)
+		os.Exit(3)
+	}
+
+	cpl, err := strconv.ParseFloat(criticalParts[0], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical packet-loss threshold: %v\n", err)
+		os.Exit(3)
+	}
+
+	wrtt, err := strconv.ParseFloat(warnParts[1], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning rtt threshold: %v\n", err)
+		os.Exit(3)
+	}
+
+	crtt, err := strconv.ParseFloat(criticalParts[1], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical rtt threshold: %v\n", err)
+		os.Exit(3)
+	}
+
 	ping, err := doPing(packets, host, timeout)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "UNKNOWN: Error occurred while pinging host: %v\n", err)
@@ -169,30 +205,6 @@ func main() {
 		os.Exit(3)
 	}
 
-	wpl, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[0], 64)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning packet-loss threshold: %v\n", err)
-		os.Exit(3)
-	}
-
-	cpl, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[0], 64)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical packet-loss threshold: %v\n", err)
-		os.Exit(3)
-	}
-
-	wrtt, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[1], 64)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning rtt threshold: %v\n", err)
-		os.Exit(3)
-	}
-
-	crtt, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[1], 64)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical rtt threshold: %v\n", err)
-		os.Exit(3)
-	}
-
 	if pktloss >= cpl || rtt >= crtt {
 		fmt.Printf("CRITICAL: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
 		os.Exit(2)
@@ -203,9 +215,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if pktloss < wpl && rtt < wrtt {
-		fmt.Printf("OK: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
-		os.Exit(0)
-	}
+	fmt.Printf("OK: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
+	os.Exit(0)
 
 }
