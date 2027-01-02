@@ -119,79 +119,93 @@ func main() {
 	if runtime.GOOS == "windows" {
 		fmt.Println("This plugin does not support Windows")
 		os.Exit(1)
-	} else {
-		if host == "" {
-			fmt.Fprintln(os.Stderr, "Error: -H or --host is required")
-			flag.Usage()
-			os.Exit(1)
-		}
+	}
 
-		if packets == 0 {
-			fmt.Fprintln(os.Stderr, "Error: -p or --packets is required")
-			flag.Usage()
-			os.Exit(1)
-		}
+	if host == "" {
+		fmt.Fprintln(os.Stderr, "Error: -H or --host is required")
+		flag.Usage()
+		os.Exit(1)
+	}
 
-		if timeout == 0 {
-			fmt.Fprintln(os.Stderr, "Error: -t or --timeout is required")
-			flag.Usage()
-			os.Exit(1)
-		}
+	if packets == 0 {
+		fmt.Fprintln(os.Stderr, "Error: -p or --packets is required")
+		flag.Usage()
+		os.Exit(1)
+	}
 
-		if criticalPacketLoss == "" {
-			fmt.Fprintln(os.Stderr, "Error: -c or --critical is required")
-			flag.Usage()
-			os.Exit(1)
-		}
+	if timeout == 0 {
+		fmt.Fprintln(os.Stderr, "Error: -t or --timeout is required")
+		flag.Usage()
+		os.Exit(1)
+	}
 
-		if warnPacketLoss == "" {
-			fmt.Fprintln(os.Stderr, "Error: -w or --warn is required")
-			flag.Usage()
-			os.Exit(1)
-		}
+	if criticalPacketLoss == "" {
+		fmt.Fprintln(os.Stderr, "Error: -c or --critical is required")
+		flag.Usage()
+		os.Exit(1)
+	}
 
-		ping, _ := doPing(packets, host, timeout)
-		pktloss, _ := getPacketLoss(ping)
-		rtt, _ := getRTT(ping)
+	if warnPacketLoss == "" {
+		fmt.Fprintln(os.Stderr, "Error: -w or --warn is required")
+		flag.Usage()
+		os.Exit(1)
+	}
 
-		wpl, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[0], 64)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "invalid warning packet-loss threshold: %v\n", err)
-			os.Exit(3)
-		}
+	ping, err := doPing(packets, host, timeout)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: Error occurred while pinging host: %v\n", err)
+		os.Exit(3)
+	}
 
-		cpl, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[0], 64)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "invalid critical packet-loss threshold: %v\n", err)
-			os.Exit(3)
-		}
+	pktloss, err := getPacketLoss(ping)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: Error occurred while parsing packet loss: %v\n", err)
+		os.Exit(3)
+	}
 
-		wrtt, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[1], 64)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "invalid warning rtt threshold: %v\n", err)
-			os.Exit(3)
-		}
+	rtt, err := getRTT(ping)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: Error occurred while parsing rtt: %v\n", err)
+		os.Exit(3)
+	}
 
-		crtt, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[1], 64)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "invalid critical rtt threshold: %v\n", err)
-			os.Exit(3)
-		}
+	wpl, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[0], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning packet-loss threshold: %v\n", err)
+		os.Exit(3)
+	}
 
-		if pktloss >= cpl || rtt >= crtt {
-			fmt.Printf("CRITICAL: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
-			os.Exit(2)
-		}
+	cpl, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[0], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical packet-loss threshold: %v\n", err)
+		os.Exit(3)
+	}
 
-		if pktloss >= wpl || rtt >= wrtt {
-			fmt.Printf("WARNING: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
-			os.Exit(1)
-		}
+	wrtt, err := strconv.ParseFloat(strings.Split(warnPacketLoss, ",")[1], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning rtt threshold: %v\n", err)
+		os.Exit(3)
+	}
 
-		if pktloss < wpl && rtt < wrtt {
-			fmt.Printf("OK: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
-			os.Exit(0)
-		}
+	crtt, err := strconv.ParseFloat(strings.Split(criticalPacketLoss, ",")[1], 64)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical rtt threshold: %v\n", err)
+		os.Exit(3)
+	}
+
+	if pktloss >= cpl || rtt >= crtt {
+		fmt.Printf("CRITICAL: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
+		os.Exit(2)
+	}
+
+	if pktloss >= wpl || rtt >= wrtt {
+		fmt.Printf("WARNING: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
+		os.Exit(1)
+	}
+
+	if pktloss < wpl && rtt < wrtt {
+		fmt.Printf("OK: packet loss %.2f%%, rtt avg %.2f ms\n", pktloss, rtt)
+		os.Exit(0)
 	}
 
 }
