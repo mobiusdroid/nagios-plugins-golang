@@ -99,19 +99,10 @@ func main() {
 	packetsHelp := "number of ping packets to send"
 	hostHelp := "host to ping"
 
-	flag.StringVar(&warnPacketLoss, "warn", "20,100", warnPacketLossHelp)
 	flag.StringVar(&warnPacketLoss, "w", "20,100", warnPacketLossHelp)
-
-	flag.StringVar(&criticalPacketLoss, "critical", "50,200", criticalPacketLossHelp)
 	flag.StringVar(&criticalPacketLoss, "c", "50,200", criticalPacketLossHelp)
-
-	flag.IntVar(&timeout, "timeout", 5, timeoutHelp)
 	flag.IntVar(&timeout, "t", 5, timeoutHelp)
-
-	flag.IntVar(&packets, "packets", 3, packetsHelp)
 	flag.IntVar(&packets, "p", 3, packetsHelp)
-
-	flag.StringVar(&host, "host", "google.com", hostHelp)
 	flag.StringVar(&host, "H", "google.com", hostHelp)
 
 	flag.Parse()
