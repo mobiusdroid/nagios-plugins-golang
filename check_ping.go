@@ -89,20 +89,20 @@ func getRTT(output string) (float64, error) {
 
 func main() {
 
-	var warnPacketLoss string
-	var criticalPacketLoss string
+	var warn string
+	var critical string
 	var timeout int
 	var packets int
 	var host string
 
-	warnPacketLossHelp := "Comma-separated values for packet loss, transit time to trigger a warning"
-	criticalPacketLossHelp := "Comma-separated values for packet loss, transit time to trigger a critical alert"
+	warnHelp := "Comma-separated values for packet loss to trigger a warning"
+	criticalHelp := "Comma-separated values for packet loss to trigger a critical alert"
 	timeoutHelp := "ping timeout in seconds"
 	packetsHelp := "number of ping packets to send"
 	hostHelp := "host to ping"
 
-	flag.StringVar(&warnPacketLoss, "w", "20,100", warnPacketLossHelp)
-	flag.StringVar(&criticalPacketLoss, "c", "50,200", criticalPacketLossHelp)
+	flag.StringVar(&warn, "w", "20,100", warnHelp)
+	flag.StringVar(&critical, "c", "50,200", criticalHelp)
 	flag.IntVar(&timeout, "t", 5, timeoutHelp)
 	flag.IntVar(&packets, "p", 3, packetsHelp)
 	flag.StringVar(&host, "H", "google.com", hostHelp)
@@ -132,39 +132,39 @@ func main() {
 		os.Exit(1)
 	}
 
-	if criticalPacketLoss == "" {
+	if critical == "" {
 		fmt.Fprintln(os.Stderr, "Error: -c or --critical is required")
 		flag.Usage()
 		os.Exit(1)
 	}
 
-	if warnPacketLoss == "" {
+	if warn == "" {
 		fmt.Fprintln(os.Stderr, "Error: -w or --warn is required")
 		flag.Usage()
 		os.Exit(1)
 	}
 
-	warnParts := strings.Split(warnPacketLoss, ",")
+	warnParts := strings.Split(warn, ",")
 	if len(warnParts) != 2 {
-		fmt.Printf("UNKNOWN: invalid warning packet-loss threshold")
+		fmt.Printf("UNKNOWN: invalid warning packetloss,rtt threshold")
 		os.Exit(3)
 	}
 
-	criticalParts := strings.Split(criticalPacketLoss, ",")
+	criticalParts := strings.Split(critical, ",")
 	if len(criticalParts) != 2 {
-		fmt.Printf("UNKNOWN: invalid critical packet-loss threshold")
+		fmt.Printf("UNKNOWN: invalid critical packetloss,rtt threshold")
 		os.Exit(3)
 	}
 
 	wpl, err := strconv.ParseFloat(warnParts[0], 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning packet-loss threshold: %v\n", err)
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid warning packetloss threshold: %v\n", err)
 		os.Exit(3)
 	}
 
 	cpl, err := strconv.ParseFloat(criticalParts[0], 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical packet-loss threshold: %v\n", err)
+		fmt.Fprintf(os.Stderr, "UNKNOWN: invalid critical packetloss threshold: %v\n", err)
 		os.Exit(3)
 	}
 
