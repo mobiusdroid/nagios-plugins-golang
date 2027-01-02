@@ -57,27 +57,29 @@ func getPacketLoss(output string) (float64, error) {
 }
 
 func getRTT(output string) (float64, error) {
-	var outputSliced []string
-
-	for _, line := range strings.Split(output, "\n") {
-		if strings.Contains(line, "rtt") && strings.Contains(line, "avg") {
-			outputSliced = append(outputSliced, line)
+	// first get the RTT line
+	var rttLine string
+	lines := strings.Split(output, "\n")
+	for _, line := range lines {
+		if strings.Contains(line, "rtt") || strings.Contains(line, "round-trip") {
+			rttLine = line
+			break
 		}
 	}
 
-	if len(outputSliced) == 0 {
+	if rttLine == "" {
 		return 0, fmt.Errorf("no RTT information found in ping output")
 	}
 
-	re := regexp.MustCompile(`= ([\d\.]+)/([\d\.]+)/([\d\.]+)/([\d\.]+) ms`)
+	// extract avg value from the RTT line
+	re := regexp.MustCompile(`[\d\.]+/([\d\.]+)/`)
+	matches := re.FindStringSubmatch(rttLine)
 
-	matches := re.FindStringSubmatch(outputSliced[0])
-	var rtt string
-	if len(matches) > 2 {
-		rtt = matches[2]
+	if len(matches) < 2 {
+		return 0, fmt.Errorf("could not parse average RTT from line: %s", rttLine)
 	}
 
-	rttFloat, err := strconv.ParseFloat(rtt, 64)
+	rttFloat, err := strconv.ParseFloat(matches[1], 64)
 	if err != nil {
 		return 0, err
 	}
